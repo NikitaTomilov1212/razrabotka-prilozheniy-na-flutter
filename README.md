@@ -5,4 +5,3 @@
 
 Column располагает карточки вертикально. В каждой карточке Container задаёт внешний отступ margin и внутренний отступ padding. Image.asset загружает изображение из ресурсов приложения. Stack накладывает подпись на картинку. SingleChildScrollView позволяет прокрутить галерею.
 
-Для запуска из папки проекта выполните flutter pub get, затем flutter run -d chrome. Для проверки выполните flutter analyze и flutter test.
