@@ -1,10 +1,14 @@
+import 'support.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_app/main.dart';
 
 void main() {
   testWidgets('Validation, navigation and roots', (t) async {
-    await t.pumpWidget(const Lab());
+    testStore();
+    await t.pumpWidget(Lab(store: WidgetStore()));
+    await t.pumpAndSettle();
     expect(
       find.descendant(of: find.byType(AppBar), matching: find.text(author)),
       findsOneWidget,
@@ -41,5 +45,9 @@ void main() {
     await click('Изменить коэффициенты');
     await fill(['1', '0', '1']);
     expect(find.text('Действительных корней нет'), findsOneWidget);
+    await t.tap(find.byTooltip('История расчётов'));
+    await t.pumpAndSettle();
+    expect(find.text('История расчётов'), findsOneWidget);
+    expect(find.byType(Card), findsNWidgets(3));
   });
 }

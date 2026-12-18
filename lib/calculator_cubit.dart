@@ -1,19 +1,48 @@
 import 'dart:math';
 
+import 'storage.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 part 'calculator_state.dart';
 
 class CalculatorCubit extends Cubit<CalculatorState> {
-  CalculatorCubit() : super(const Editing(['', '', ''], false));
+  final LabStorage store;
+  CalculatorCubit(this.store) : super(const Loading());
+  Future<void> restore() async {
+    try {
+      final v = await store.draft();
+      if (!isClosed) emit(Editing(v.take(3).toList(), v.last == '1'));
+    } catch (_) {
+      if (!isClosed) emit(const LoadError());
+    }
+  }
+
+  Future<void> pending = Future.value();
+  void persist() {
+    final s = state;
+    pending = pending
+        .then((_) => store.saveDraft(s.fields, s.consent))
+        .catchError((Object e) {
+          if (!isClosed && identical(state, s)) {
+            emit(WriteError(s.fields, s.consent));
+          }
+        });
+  }
+
   void change(int i, String v) {
     final fields = List<String>.of(state.fields);
     fields[i] = v;
     emit(
       Editing(List.unmodifiable(fields), state.consent, checked: state.checked),
     );
+    persist();
   }
 
-  void agree(bool v) => emit(Editing(state.fields, v, checked: state.checked));
+  void agree(bool v) {
+    emit(Editing(state.fields, v, checked: state.checked));
+    persist();
+  }
+
   void edit() => emit(Editing(state.fields, state.consent));
   double? parse(String s) =>
       double.tryParse(s.trim().replaceAll(',', '.').replaceAll('−', '-'));
@@ -29,7 +58,8 @@ class CalculatorCubit extends Cubit<CalculatorState> {
     return null;
   }
 
-  void calculate() {
+  Future<void> calculate() async {
+    if (state is Saving || state is Solved) return;
     if (!state.consent || [0, 1, 2].any((i) => error(i) != null)) {
       emit(Invalid(state.fields, state.consent));
       return;
@@ -48,6 +78,15 @@ class CalculatorCubit extends Cubit<CalculatorState> {
       roots.sort();
     }
 
-    emit(Solved(state.fields, a, b, c, d, List.unmodifiable(roots)));
+    final fields = state.fields;
+    emit(Saving(fields, true));
+    try {
+      await pending;
+      await store.saveDraft(fields, true);
+      await store.add(fields, d, roots);
+      if (!isClosed) emit(Solved(fields, a, b, c, d, List.unmodifiable(roots)));
+    } catch (_) {
+      if (!isClosed) emit(WriteError(fields, true));
+    }
   }
 }

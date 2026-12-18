@@ -1,4 +1,8 @@
 import 'calculator_cubit.dart';
+import 'storage.dart';
+import 'history.dart';
+
+import 'package:sqflite/sqflite.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -7,23 +11,42 @@ import 'package:material_ui/material_ui.dart';
 const ink = Color(0xff172c46);
 const teal = Color(0xff006d65);
 const author = 'Томилов Никита Павлович';
-void main() => runApp(const Lab());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(Lab(store: LabStorage(databaseFactory)));
+}
 
 class Lab extends StatelessWidget {
-  const Lab({super.key});
+  final LabStorage store;
+  const Lab({super.key, required this.store});
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Корни уравнения • ЛР 4',
+    title: 'Корни уравнения • ЛР 5',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: teal, primary: teal),
       scaffoldBackgroundColor: const Color(0xfff1f5f7),
     ),
     home: BlocProvider(
-      create: (_) => CalculatorCubit(),
+      create: (_) => CalculatorCubit(store)..restore(),
       child: BlocBuilder<CalculatorCubit, CalculatorState>(
         builder: (context, state) {
           final cubit = context.read<CalculatorCubit>();
+          if (state is LoadError) {
+            return Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: cubit.restore,
+                  child: const Text('Ошибка чтения формы. Повторить'),
+                ),
+              ),
+            );
+          }
+          if (state is Loading || state is Saving) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
           return PopScope(
             canPop: state is! Solved,
             onPopInvokedWithResult: (didPop, result) {
@@ -50,6 +73,21 @@ class PageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
+      leading: IconButton(
+        tooltip: 'История расчётов',
+        icon: const Icon(Icons.history),
+        onPressed: () {
+          final store = context.read<CalculatorCubit>().store;
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => BlocProvider(
+                create: (_) => HistoryCubit(store)..load(),
+                child: const HistoryPage(),
+              ),
+            ),
+          );
+        },
+      ),
       backgroundColor: ink,
       foregroundColor: Colors.white,
       centerTitle: true,
@@ -76,7 +114,7 @@ class PageFrame extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'ЛР 04   /   ВАРИАНТ 07      •      $label',
+                        'ЛР 05   /   ВАРИАНТ 07      •      $label',
                         style: const TextStyle(
                           color: Color(0xff8fe4cc),
                           fontWeight: FontWeight.bold,
@@ -136,6 +174,8 @@ class Entry extends StatelessWidget {
         'Коэффициенты',
         style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: ink),
       ),
+      if (state is WriteError)
+        const Text('Не удалось сохранить данные. Повторите попытку.'),
       const Text('Для дробей подойдёт точка или запятая.'),
       for (int i = 0; i < 3; i++)
         Padding(

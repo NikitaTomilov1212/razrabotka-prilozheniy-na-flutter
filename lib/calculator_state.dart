@@ -20,3 +20,19 @@ class Solved extends CalculatorState {
   const Solved(List<String> fields, this.a, this.b, this.c, this.d, this.roots)
     : super(fields, true);
 }
+
+class Loading extends CalculatorState {
+  const Loading() : super(const ['', '', ''], false);
+}
+
+class LoadError extends Loading {
+  const LoadError();
+}
+
+class Saving extends CalculatorState {
+  const Saving(super.fields, super.consent);
+}
+
+class WriteError extends Editing {
+  const WriteError(super.fields, super.consent);
+}
