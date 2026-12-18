@@ -21,6 +21,15 @@ class Gallery extends StatelessWidget {
       title: 'Пейзажи • ЛР 2',
       home: Scaffold(
         backgroundColor: const Color(0xfff6f5f0),
+        appBar: AppBar(
+          backgroundColor: const Color(0xff173530),
+          foregroundColor: Colors.white,
+          centerTitle: true,
+          title: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('Томилов Никита Павлович'),
+          ),
+        ),
         body: SafeArea(
           child: SingleChildScrollView(
             child: Center(
