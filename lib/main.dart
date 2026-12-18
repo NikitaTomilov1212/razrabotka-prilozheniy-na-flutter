@@ -1,4 +1,6 @@
-import 'dart:math';
+import 'calculator_cubit.dart';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -11,13 +13,27 @@ class Lab extends StatelessWidget {
   const Lab({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Корни уравнения • ЛР 3',
+    title: 'Корни уравнения • ЛР 4',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: teal, primary: teal),
       scaffoldBackgroundColor: const Color(0xfff1f5f7),
     ),
-    home: const Entry(),
+    home: BlocProvider(
+      create: (_) => CalculatorCubit(),
+      child: BlocBuilder<CalculatorCubit, CalculatorState>(
+        builder: (context, state) {
+          final cubit = context.read<CalculatorCubit>();
+          return PopScope(
+            canPop: state is! Solved,
+            onPopInvokedWithResult: (didPop, result) {
+              if (!didPop && state is Solved) cubit.edit();
+            },
+            child: state is Solved ? Result(state) : Entry(state),
+          );
+        },
+      ),
+    ),
   );
 }
 
@@ -60,7 +76,7 @@ class PageFrame extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'ЛР 03   /   ВАРИАНТ 07      •      $label',
+                        'ЛР 04   /   ВАРИАНТ 07      •      $label',
                         style: const TextStyle(
                           color: Color(0xff8fe4cc),
                           fontWeight: FontWeight.bold,
@@ -108,38 +124,14 @@ class PageFrame extends StatelessWidget {
   );
 }
 
-double? parse(String s) =>
-    double.tryParse(s.trim().replaceAll(',', '.').replaceAll('−', '-'));
-
-class Entry extends StatefulWidget {
-  const Entry({super.key});
+class Entry extends StatelessWidget {
+  final CalculatorState state;
+  const Entry(this.state, {super.key});
   @override
-  State<Entry> createState() => _EntryState();
-}
-
-class _EntryState extends State<Entry> {
-  final form = GlobalKey<FormState>();
-  final values = [0.0, 0.0, 0.0];
-  bool consent = false, submitted = false;
-  void submit() {
-    setState(() => submitted = true);
-    if (!form.currentState!.validate() || !consent) return;
-    form.currentState!.save();
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Result(values[0], values[1], values[2]),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => Form(
-    key: form,
-    autovalidateMode: submitted
-        ? AutovalidateMode.onUserInteraction
-        : AutovalidateMode.disabled,
-    child: PageFrame('ВВОД', 'Квадратное уравнение', 'ax² + bx + c = 0', [
+  Widget build(BuildContext context) {
+    final cubit = context.read<CalculatorCubit>();
+    final consent = state.consent, submitted = state.checked;
+    return PageFrame('ВВОД', 'Квадратное уравнение', 'ax² + bx + c = 0', [
       const Text(
         'Коэффициенты',
         style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: ink),
@@ -157,21 +149,14 @@ class _EntryState extends State<Entry> {
                 ? TextInputAction.next
                 : TextInputAction.done,
             decoration: InputDecoration(
+              errorText: submitted ? cubit.error(i) : null,
               labelText: 'Коэффициент ${"abc"[i]}',
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            validator: (s) {
-              final x = parse(s ?? '');
-              if (x == null || !x.isFinite) return 'Введите число';
-              if (i == 0 && x == 0) return 'a не может быть нулём';
-              if (x.abs() > 1e100 || (x != 0 && x.abs() < 1e-100)) {
-                return 'Модуль числа вне диапазона 10⁻¹⁰⁰…10¹⁰⁰';
-              }
-              return null;
-            },
-            onSaved: (s) => values[i] = parse(s!)!,
+            initialValue: state.fields[i],
+            onChanged: (v) => cubit.change(i, v),
           ),
         ),
       Material(
@@ -181,21 +166,21 @@ class _EntryState extends State<Entry> {
           controlAffinity: ListTileControlAffinity.leading,
           title: const Text('Согласен на обработку данных'),
           value: consent,
-          onChanged: (v) => setState(() => consent = v!),
+          onChanged: (v) => cubit.agree(v!),
         ),
       ),
       if (submitted && !consent)
         const Text('Подтвердите согласие', style: TextStyle(color: Colors.red)),
       const SizedBox(height: 10),
       FilledButton(
-        onPressed: submit,
+        onPressed: cubit.calculate,
         child: const Padding(
           padding: EdgeInsets.all(14),
           child: Text('Рассчитать'),
         ),
       ),
-    ]),
-  );
+    ]);
+  }
 }
 
 String fmt(double n) {
@@ -212,22 +197,11 @@ String term(double n, String unit) => n == 0
     : ' ${n < 0 ? "−" : "+"} ${n.abs() == 1 && unit.isNotEmpty ? "" : fmt(n.abs())}$unit';
 
 class Result extends StatelessWidget {
-  final double a, b, c;
-  const Result(this.a, this.b, this.c, {super.key});
+  final Solved state;
+  const Result(this.state, {super.key});
   @override
   Widget build(BuildContext context) {
-    final raw = b * b - 4 * a * c;
-    final d = raw.abs() <= 1e-15 * (b * b + (4 * a * c).abs()) ? 0.0 : raw;
-    final roots = <double>[];
-    if (d == 0) {
-      roots.add(-b / (2 * a));
-    }
-    if (d > 0) {
-      // Эквивалентная формула уменьшает потерю точности при вычитании.
-      final q = -0.5 * (b + (b < 0 ? -sqrt(d) : sqrt(d)));
-      roots.addAll([q / a, c / q]);
-      roots.sort();
-    }
+    final Solved(:a, :b, :c, :d, :roots) = state;
     final lead = a == 1
         ? ''
         : a == -1
@@ -281,7 +255,7 @@ class Result extends StatelessWidget {
           ),
         const SizedBox(height: 24),
         FilledButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: context.read<CalculatorCubit>().edit,
           child: const Padding(
             padding: EdgeInsets.all(14),
             child: Text('Изменить коэффициенты'),
