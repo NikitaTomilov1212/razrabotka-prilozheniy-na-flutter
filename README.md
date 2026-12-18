@@ -1,17 +1,14 @@
-# my_app
+# Лабораторная № 3. Взаимодействие с пользователем и навигация
+Вариант 7. Томилов Никита Павлович
 
-A new Flutter project.
+Форма проверяет три конечных числа и согласие на обработку данных. Коэффициент a должен отличаться от нуля. Данные не отправляются на сервер. Navigator.push передаёт коэффициенты в Result, где вычисляются дискриминант и действительные корни. Navigator.pop возвращает к заполненной форме.
 
-## Getting Started
+## Запуск
+В каталоге проекта выполните flutter pub get и flutter run -d chrome. Для проверки используйте flutter analyze и flutter test.
 
-This project is a starting point for a Flutter application.
+## Примеры (a, b, c)
+- 1, −5, 6 → D = 1, корни 2 и 3.
+- 1, −2, 1 → D = 0, двойной корень 1.
+- 1, 0, 1 → D = −4, действительных корней нет.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Вычисления приближённые. Для ненулевых коэффициентов поддерживаются модули от 10⁻¹⁰⁰ до 10¹⁰⁰. При разности b² и 4ac в пределах 10⁻¹⁵ от суммы их модулей дискриминант считается нулевым.

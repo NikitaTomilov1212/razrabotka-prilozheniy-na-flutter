@@ -1,30 +1,45 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
 import 'package:my_app/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Validation, navigation and roots', (t) async {
+    await t.pumpWidget(const Lab());
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text(author)),
+      findsOneWidget,
+    );
+    Future<void> click(String text) async {
+      final f = find.text(text);
+      await t.ensureVisible(f);
+      await t.pumpAndSettle();
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    Future<void> fill(List<String> v) async {
+      for (int i = 0; i < 3; i++) {
+        await t.enterText(find.byType(TextFormField).at(i), v[i]);
+      }
+      await click('Рассчитать');
+    }
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await click('Рассчитать');
+    expect(find.text('Введите число'), findsNWidgets(3));
+    await fill(['0', 'bad', '1']);
+    expect(find.text('a не может быть нулём'), findsOneWidget);
+    await fill(['1', '-5', '6']);
+    expect(find.text('Подтвердите согласие'), findsOneWidget);
+    await click('Согласен на обработку данных');
+    await click('Рассчитать');
+    expect(find.text('x₁ = 2'), findsOneWidget);
+    expect(find.text('x₂ = 3'), findsOneWidget);
+    await click('Изменить коэффициенты');
+    expect(find.text('-5'), findsOneWidget);
+    await fill(['0,5', '1', '0.5']);
+    expect(find.text('x = -1'), findsOneWidget);
+    await click('Изменить коэффициенты');
+    await fill(['1', '0', '1']);
+    expect(find.text('Действительных корней нет'), findsOneWidget);
   });
 }
