@@ -1,17 +1,8 @@
-# my_app
+# Лабораторная работа № 2. Компоновка виджетов
+## Вариант 7 — «От рассвета до ночи»
 
-A new Flutter project.
+В приложении шесть пейзажей. Исходный код находится в lib/main.dart, изображения — в assets/. Папка объявлена в pubspec.yaml.
 
-## Getting Started
+Column располагает карточки вертикально. В каждой карточке Container задаёт внешний отступ margin и внутренний отступ padding. Image.asset загружает изображение из ресурсов приложения. Stack накладывает подпись на картинку. SingleChildScrollView позволяет прокрутить галерею.
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Для запуска из папки проекта выполните flutter pub get, затем flutter run -d chrome. Для проверки выполните flutter analyze и flutter test.
