@@ -1,11 +1,10 @@
 import 'package:path/path.dart' as p;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
-class LabStorage {
+class DBProvider {
   final DatabaseFactory factory;
   final String? path;
-  LabStorage(this.factory, {this.path});
+  DBProvider(this.factory, {this.path});
   Future<Database>? _opening;
   Future<Database> get db async {
     try {
@@ -25,17 +24,6 @@ class LabStorage {
       ),
     ),
   );
-  Future<List<String>> draft() async =>
-      (await SharedPreferences.getInstance()).getStringList('draft') ??
-      ['', '', '', '0'];
-  Future<void> saveDraft(List<String> fields, bool consent) async {
-    final ok = await (await SharedPreferences.getInstance()).setStringList(
-      'draft',
-      [...fields, consent ? '1' : '0'],
-    );
-    if (!ok) throw StateError('draft');
-  }
-
   Future<void> add(List<String> fields, double d, List<double> roots) async {
     await (await db).insert('history', {
       'a': fields[0],

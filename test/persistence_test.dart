@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/storage.dart';
-import 'package:my_app/calculator_cubit.dart';
-import 'package:my_app/history.dart';
+import 'package:my_app/data/lab_storage.dart';
+import 'package:my_app/screens/cubit/main_screen_cubit.dart';
+import 'package:my_app/screens/cubit/history_screen_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -30,7 +30,7 @@ void main() {
       c.change(2, '1');
       await c.calculate();
       await c.close();
-      await (await first.db).close();
+      await (await first.database.db).close();
       final next = LabStorage(databaseFactoryFfi, path: path);
       final second = CalculatorCubit(next);
       await second.restore();
@@ -47,7 +47,7 @@ void main() {
       expect(rows.last['x2'], 3);
       await h.close();
       await second.close();
-      await (await next.db).close();
+      await (await next.database.db).close();
     },
   );
 }

@@ -1,9 +1,9 @@
 import 'dart:math';
 
-import 'storage.dart';
+import '../../data/lab_storage.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-part 'calculator_state.dart';
+part 'main_screen_state.dart';
 
 class CalculatorCubit extends Cubit<CalculatorState> {
   final LabStorage store;

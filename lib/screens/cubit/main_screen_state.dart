@@ -1,4 +1,4 @@
-part of 'calculator_cubit.dart';
+part of 'main_screen_cubit.dart';
 
 sealed class CalculatorState {
   final List<String> fields;
