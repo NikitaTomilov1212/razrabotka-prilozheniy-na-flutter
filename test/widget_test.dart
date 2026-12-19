@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_app/main.dart';
+import 'package:my_app/screens/main_screen.dart' show author;
 
 void main() {
   testWidgets('Validation, navigation and roots', (t) async {
